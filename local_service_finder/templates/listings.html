@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Search Services - Local Service Finder{% endblock %}
+
+{% block content %}
+<div style="background: var(--white); padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+    <h2>Find Services</h2>
+    <form action="{{ url_for('listings') }}" method="GET" class="search-box" style="box-shadow: none; padding: 0; max-width: 100%;">
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; width: 100%; align-items: end;">
+            
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 0.875rem;">Keyword</label>
+                <input type="text" name="q" value="{{ q }}" placeholder="Search name or desc..." style="width: 100%; border: 1px solid var(--gray-light); padding: 0.75rem 1rem; border-radius: var(--radius);">
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 0.875rem;">Location</label>
+                <input type="text" name="location" value="{{ location }}" placeholder="Filter by location" style="width: 100%; border: 1px solid var(--gray-light); padding: 0.75rem 1rem; border-radius: var(--radius);">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 0.875rem;">Category</label>
+                <select name="category" style="width: 100%; border: 1px solid var(--gray-light); padding: 0.75rem 1rem; border-radius: var(--radius);">
+                    <option value="">All Categories</option>
+                    <option value="Electrician" {% if category == 'Electrician' %}selected{% endif %}>Electrician</option>
+                    <option value="Plumber" {% if category == 'Plumber' %}selected{% endif %}>Plumber</option>
+                    <option value="Mechanic" {% if category == 'Mechanic' %}selected{% endif %}>Mechanic</option>
+                    <option value="Tutor" {% if category == 'Tutor' %}selected{% endif %}>Tutor</option>
+                    <option value="Cleaner" {% if category == 'Cleaner' %}selected{% endif %}>Cleaner</option>
+                    <option value="IT Support" {% if category == 'IT Support' %}selected{% endif %}>IT Support</option>
+                    <option value="Other" {% if category == 'Other' %}selected{% endif %}>Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 0.875rem;">Sort By</label>
+                <select name="sort_by" style="width: 100%; border: 1px solid var(--gray-light); padding: 0.75rem 1rem; border-radius: var(--radius);">
+                    <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+                    <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Highest Rated</option>
+                    <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+                    <option value="price_high" {% if sort_by == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+                </select>
+            </div>
+            
+            <div>
+                <button type="submit" class="btn btn-primary btn-block" style="height: 46px;">Filter <i class="fa-solid fa-filter"></i></button>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<div class="grid grid-cols-3">
+    {% for service in services %}
+    <div class="card">
+        <div class="card-img-wrap">
+            {% if service.image %}
+            <img src="{{ service.image }}" alt="{{ service.service_name }}">
+            {% else %}
+            <div class="card-img-placeholder">
+                <i class="fa-solid fa-image"></i>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; flex: 1;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                <span class="card-category" style="margin-bottom: 0;">{{ service.category }}</span>
+                <div style="color: var(--warning); font-size: 0.875rem; font-weight: 700;">
+                    <i class="fa-solid fa-star"></i> {{ "%.1f"|format(service.avg_rating|float) }} 
+                    <span style="color: var(--gray); font-weight: normal;">({{ service.review_count }})</span>
+                </div>
+            </div>
+            
+            <h3 class="card-title" style="margin-bottom: 0.25rem;">{{ service.service_name }}</h3>
+            
+            <p class="text-gray" style="font-size: 0.875rem; margin-bottom: 0.75rem;">
+                <i class="fa-solid fa-location-dot"></i> {{ service.location }}
+            </p>
+            
+            <p class="card-text" style="flex: 1;">{{ service.description }}</p>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--gray-light);">
+                <span style="font-weight: 700; color: var(--secondary); font-size: 1.1rem;">{{ service.price_range }}</span>
+                <a href="{{ url_for('service_details', service_id=service.id) }}" class="btn btn-primary btn-sm">View Details</a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div style="grid-column: 1 / -1; text-align: center; padding: 4rem; background: var(--white); border-radius: var(--radius);">
+        <i class="fa-solid fa-search" style="font-size: 3rem; color: var(--gray-light); margin-bottom: 1rem;"></i>
+        <h2>No results found</h2>
+        <p class="text-gray">We couldn't find any services matching your search criteria.</p>
+        <a href="{{ url_for('listings') }}" class="btn btn-primary" style="margin-top: 1rem;">Clear Filters</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

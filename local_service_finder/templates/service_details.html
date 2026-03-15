@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ service.service_name }} - Local Service Finder{% endblock %}
+
+{% block content %}
+<div class="service-header">
+    {% if service.image %}
+    <img src="{{ service.image }}" alt="{{ service.service_name }}" class="service-header-img">
+    {% else %}
+    <div class="service-header-img" style="display: flex; align-items: center; justify-content: center; background: var(--gray-light); font-size: 3rem; color: var(--gray);">
+        <i class="fa-solid fa-store"></i>
+    </div>
+    {% endif %}
+    
+    <div class="service-header-info">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <span class="badge badge-primary" style="margin-bottom: 0.5rem;">{{ service.category }}</span>
+                <h1 style="margin-bottom: 0.5rem; font-size: 2.2rem;">{{ service.service_name }}</h1>
+                <p class="text-gray" style="font-size: 1.1rem; margin-bottom: 0.5rem;">
+                    <i class="fa-solid fa-user"></i> Provided by <a href="{{ url_for('profile', user_id=service.provider_id) }}">{{ service.provider_name }}</a>
+                </p>
+                
+                <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
+                    <span style="color: var(--secondary); font-weight: 600; font-size: 1.1rem;">
+                        <i class="fa-solid fa-money-bill-wave"></i> {{ service.price_range or 'Price not specified' }}
+                    </span>
+                    <span style="color: var(--warning); font-weight: 600; font-size: 1.1rem;">
+                        <i class="fa-solid fa-star"></i> {{ avg_rating }} ({{ reviews|length }} reviews)
+                    </span>
+                </div>
+            </div>
+            
+            <div style="background: var(--light); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--gray-light); text-align: center; min-width: 200px;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Contact Info</h3>
+                <p style="margin-bottom: 0.5rem; font-size: 1.1rem;"><i class="fa-solid fa-phone" style="color: var(--primary);"></i> <strong>{{ service.contact_number }}</strong></p>
+                <p class="text-gray"><i class="fa-solid fa-location-dot"></i> {{ service.location }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="grid" style="grid-template-columns: 2fr 1fr; gap: 2rem;">
+    <!-- Left Column (Description & Reviews) -->
+    <div>
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="card-body">
+                <h2>About this Service</h2>
+                <div style="white-space: pre-wrap; line-height: 1.8; color: var(--dark);">{{ service.description }}</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Customer Reviews</h2>
+                    <span class="badge badge-secondary" style="font-size: 1rem;">{{ avg_rating }} / 5.0</span>
+                </div>
+
+                {% if session.get('user_id') and session.get('user_id') != service.provider_id %}
+                <div style="background: var(--light); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 2rem; border: 1px solid var(--gray-light);">
+                    <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Write a Review</h3>
+                    <form action="{{ url_for('service_details', service_id=service.id) }}" method="POST">
+                        <div class="form-group">
+                            <label class="form-label" for="rating">Rating (1-5 Stars)</label>
+                            <select id="rating" name="rating" class="form-control" required style="width: auto;">
+                                <option value="5">5 - Excellent</option>
+                                <option value="4">4 - Very Good</option>
+                                <option value="3">3 - Average</option>
+                                <option value="2">2 - Poor</option>
+                                <option value="1">1 - Terrible</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="review_text">Your Experience</label>
+                            <textarea id="review_text" name="review_text" class="form-control" placeholder="Share your experience working with {{ service.service_name }}..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                    </form>
+                </div>
+                {% elif not session.get('user_id') %}
+                <div class="alert alert-info">
+                    <p><i class="fa-solid fa-circle-info"></i> Please <a href="{{ url_for('login') }}" style="font-weight: 700;">log in</a> to leave a review.</p>
+                </div>
+                {% endif %}
+
+                <div class="reviews-list">
+                    {% for review in reviews %}
+                    <div class="review-item" style="border-left-color: {% if review.rating >= 4 %}var(--secondary){% elif review.rating == 3 %}var(--warning){% else %}var(--danger){% endif %};">
+                        <div class="review-header">
+                            <div>
+                                <strong style="font-size: 1.1rem;"><i class="fa-solid fa-user-circle"></i> {{ review.reviewer_name }}</strong>
+                            </div>
+                            <span class="text-gray" style="font-size: 0.875rem;">{{ review.created_at.split(' ')[0] }}</span>
+                        </div>
+                        <div class="rating-stars" style="margin-bottom: 0.5rem;">
+                            {% for i in range(1, 6) %}
+                                {% if i <= review.rating %}
+                                <i class="fa-solid fa-star"></i>
+                                {% else %}
+                                <i class="fa-regular fa-star"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <p style="color: var(--dark); line-height: 1.6;">{{ review.review_text }}</p>
+                    </div>
+                    {% else %}
+                    <div style="text-align: center; padding: 2rem;">
+                        <i class="fa-regular fa-comment-dots" style="font-size: 3rem; color: var(--gray-light); margin-bottom: 1rem;"></i>
+                        <p class="text-gray">No reviews yet. Be the first to leave one!</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column (Sidebar/Ads/Map Placeholder) -->
+    <div>
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="card-body" style="text-align: center;">
+                <h3 style="margin-bottom: 1rem;">Need Help Now?</h3>
+                <p class="text-gray" style="margin-bottom: 1.5rem;">Don't wait! Call {{ service.service_name }} directly for the fastest response.</p>
+                <a href="tel:{{ service.contact_number }}" class="btn btn-primary btn-block btn-lg" style="font-size: 1.25rem;">
+                    <i class="fa-solid fa-phone"></i> Call {{ service.contact_number }}
+                </a>
+            </div>
+        </div>
+        
+        <div class="card bg-light">
+            <div class="card-body" style="text-align: center; padding: 3rem 1.5rem; background: var(--gray-light);">
+                <i class="fa-solid fa-map-location-dot" style="font-size: 3rem; color: var(--gray); margin-bottom: 1rem;"></i>
+                <h4 style="color: var(--gray);">Location Map</h4>
+                <p style="font-size: 0.875rem; color: var(--gray);">(Map integration placeholder)</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
